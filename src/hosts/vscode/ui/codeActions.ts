@@ -58,6 +58,9 @@ export class EddieCodeActionProvider implements vscode.CodeActionProvider {
       ) {
         actions.push(this.replaceCmdAction(adocPath, item, "highlighted"));
       }
+      if (item.kind === "replace") {
+        actions.push(this.replaceCmdAction(adocPath, item, "marked"));
+      }
       if (item.kind === "insert") {
         actions.push(this.insertCmdAction(adocPath, item));
       }

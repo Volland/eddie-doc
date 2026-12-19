@@ -164,6 +164,18 @@ Both `source` and `pdf` are **file references**:
 | `imported` | – | True when the PDF was copied in beside the sidecar. |
 | `importedFrom` | – | Where an imported PDF came from, relative to the sidecar. |
 
+**A Word document in place of a PDF.** A reviewer may send comments in a
+`.docx` instead of marks on a PDF. The file is referenced exactly as a PDF is —
+`pdf.path` (or a `pdfs[].path`) simply ends in `.docx` — and its comments become
+items of kind `comment`, with the commented range as `markedText`. Its tracked
+changes become `strikeout`, `insert` and `replace` items cut on whole words, with
+the new text in `suggestedText`. A Word file
+has no page geometry: `geometry.page` is the page Word last laid the comment out
+on (1 when unknown) and `geometry.rect` is the zero-area box
+`[offset, 0, offset, 0]`, where `offset` is the comment's character position in
+the document, so reading order stays document order. Consumers should not draw
+it.
+
 **`role`** matters because a round involves several PDFs of the same chapter and
 they are not interchangeable:
 
@@ -295,6 +307,7 @@ it the same way: in reading order — the mapping's own PDF first, then each of
 | `anchoredText` | – | Text physically under the markup. Intentionally over-captures the whole line for robust matching. |
 | `markedText` | – | The tightly-bounded text actually inside the markup quads — used for character-precise delete/replace. |
 | `beforeText` | – | For `insert` (caret) marks: the text left of the caret on the same line, to place the insertion at the exact offset. |
+| `suggestedText` | – | For `replace` and `insert` marks: the exact new text the reviewer's tool recorded (a Word tracked change). Used as written; without it a suggestion is guessed from `comment`. |
 | `pdf` | – | The `pdfs[].id` this mark came from. Absent for marks from the mapping's own `pdf`. |
 | `geometry` | ✓ | Position in the PDF — see below. |
 

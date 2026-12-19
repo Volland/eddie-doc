@@ -18,7 +18,8 @@ import { runTerminal } from "./tui/term.js";
 import { skillsCommand } from "./skills.js";
 import { clip, countsText, itemJson, itemLabel, itemRow, line1, mappingJson } from "./present.js";
 import type { LoadedSettings } from "./config.js";
-import { extractAnnotations, readPages } from "../../core/pdf/extract.js";
+import { readPages } from "../../core/pdf/extract.js";
+import { extractMarks, isDocxPath, isReviewedDocumentPath } from "../../core/model/marks.js";
 import { mapAnnotations, effectiveLine, isConfident } from "../../core/matching/mapper.js";
 import { lexicalFallback } from "../../core/matching/lexical.js";
 import { buildSourceIndex, topMatches } from "../../core/matching/fuzzyMatch.js";
@@ -61,7 +62,7 @@ import {
   applyEdits,
   availableActions,
   overlaps,
-  parseSuggestion,
+  suggestionFor,
   planAllConfident,
   planDeleteLines,
   planDeleteStruck,
@@ -201,9 +202,9 @@ const open: Command = {
   aliases: ["review"],
   group: "Reviews and rounds",
   vscode: "Open PDF Review / Start New Review Round / Add Annotated PDF to Current Round",
-  summary: "Map an annotated PDF onto its AsciiDoc source",
+  summary: "Map an annotated PDF (or a commented Word document) onto its AsciiDoc source",
   usage:
-    "open <source.adoc> <annotated.pdf> [--new-round | --round N] [--label L] [--origin O]\n" +
+    "open <source.adoc> <annotated.pdf|reviewed.docx> [--new-round | --round N] [--label L] [--origin O]\n" +
     "     [--reviewer R] [--type copyedit|proofread|…] [--import] [--no-anchor]",
   details:
     "Extracts every highlight, strikeout, comment and insert from the PDF and links each\n" +
@@ -211,7 +212,9 @@ const open: Command = {
     "(a second editor's copy of the same pass); --new-round starts the next one, carrying\n" +
     "resolved state and replies forward. Re-opening the same PDF in the same round\n" +
     "refreshes that mapping in place. Unless --no-anchor (or autoAnchor=false), `// eddie:`\n" +
-    "marker comments are written into the source so the marks survive later rewrites.",
+    "marker comments are written into the source so the marks survive later rewrites.\n" +
+    "A .docx is read for its comments instead: Word, Google Docs or LibreOffice comments on\n" +
+    "the rendered chapter, or on the AsciiDoc source pasted into a document, map the same way.",
   spec: { values: ["label", "origin", "reviewer", "type", "role"] },
   async run(ctx) {
     const [adocArg, pdfArg] = ctx.args.positional;
@@ -222,8 +225,8 @@ const open: Command = {
     for (const [f, a] of [[adoc, adocArg], [pdf, pdfArg]]) {
       if (!existsSync(f)) throw new CliError(`no such file: ${a}`);
     }
-    if (/\.pdf$/i.test(adoc) && /\.(adoc|asciidoc)$/i.test(pdf)) {
-      throw new UsageError("arguments are <source.adoc> <annotated.pdf> — in that order");
+    if (isReviewedDocumentPath(adoc) && /\.(adoc|asciidoc)$/i.test(pdf)) {
+      throw new UsageError("arguments are <source.adoc> <annotated.pdf|reviewed.docx> — in that order");
     }
     await ws.store.tryLoadSidecar(adoc);
     const existing = ws.store.sessionsFor(adoc);
@@ -296,8 +299,8 @@ const append: Command = {
   name: "append",
   group: "Reviews and rounds",
   vscode: "Add PDFs to This Mapping…",
-  summary: "Add more PDFs' marks to an existing mapping",
-  usage: "append <source.adoc> <file.pdf>... [--mapping M] [--origin O] [--reviewer R] [--role R] [--import]",
+  summary: "Add more PDFs' (or Word documents') marks to an existing mapping",
+  usage: "append <source.adoc> <file.pdf|file.docx>... [--mapping M] [--origin O] [--reviewer R] [--role R] [--import]",
   details:
     "The editor sent the chapter again with more marks, or a second copy of the same pass\n" +
     "arrived. New marks join the mapping and continue its numbering; marks it already has\n" +
@@ -305,7 +308,7 @@ const append: Command = {
   spec: { values: ["origin", "reviewer", "role"] },
   async run(ctx) {
     const [adocArg, ...pdfs] = ctx.args.positional;
-    if (!pdfs.length) throw new UsageError("append needs <source.adoc> and at least one PDF");
+    if (!pdfs.length) throw new UsageError("append needs <source.adoc> and at least one PDF or .docx");
     const { ws, session } = await docAndMapping(ctx, adocArg);
     const results = [];
     for (const p of pdfs) {
@@ -872,7 +875,8 @@ const preview: Command = {
     const it = ws.findItem(session, ref);
     const pdf = itemPdfPath(session, it);
     if (ctx.json) emit(ctx, { pdf, page: it.page, rect: it.rect });
-    else ctx.io.out(`${pdf}#page=${it.page}`);
+    // A Word document has no addressable pages: name the file alone.
+    else ctx.io.out(isDocxPath(pdf) ? pdf : `${pdf}#page=${it.page}`);
     if (has(ctx.args, "open")) openFile(pdf);
     return 0;
   },
@@ -956,7 +960,7 @@ const fix: Command = {
       throw new CliError(`${action} does not apply to ${itemLabel(it)} — run: eddie fix ${adocArg} ${ref}`);
     }
     const source = readFileSync(adoc, "utf8");
-    const text = str(ctx.args, "text") ?? parseSuggestion(it.comment || "");
+    const text = str(ctx.args, "text") ?? suggestionFor(it);
     let edit: TextEdit | null = null;
     switch (action as EditAction) {
       case "delete-struck": edit = planDeleteStruck(source, it); break;
@@ -1206,13 +1210,13 @@ const extract: Command = {
   name: "extract",
   group: "Outputs",
   vscode: "Extract Annotations as AsciiDoc",
-  summary: "Dump a PDF's annotations as a standalone AsciiDoc file (or JSON)",
-  usage: "extract <annotated.pdf> [-o out.adoc | --stdout] [--json]",
+  summary: "Dump a PDF's annotations (or a .docx's comments) as a standalone AsciiDoc file (or JSON)",
+  usage: "extract <annotated.pdf|reviewed.docx> [-o out.adoc | --stdout] [--json]",
   async run(ctx) {
     const pdfArg = ctx.args.positional[0];
     if (!pdfArg) throw new UsageError("extract needs <annotated.pdf>");
     const pdf = path.resolve(pdfArg);
-    const annots = await extractAnnotations(new Uint8Array(readFileSync(pdf)));
+    const annots = await extractMarks(new Uint8Array(readFileSync(pdf)));
     if (ctx.json) {
       emit(ctx, annots);
       return 0;
@@ -1234,14 +1238,14 @@ const map: Command = {
   name: "map",
   group: "Outputs",
   summary: "Extract and match without saving anything (inspection harness)",
-  usage: "map <annotated.pdf> <source.adoc> [--json] [--report] [--lexical]",
+  usage: "map <annotated.pdf|reviewed.docx> <source.adoc> [--json] [--report] [--lexical]",
   details: "Nothing is written. Useful in CI to check a PDF still maps onto its source.",
   async run(ctx) {
     const [pdfPath, adocPath] = ctx.args.positional;
     if (!pdfPath || !adocPath) throw new UsageError("map needs <annotated.pdf> <source.adoc>");
     const data = new Uint8Array(readFileSync(pdfPath));
     const source = readFileSync(adocPath, "utf8");
-    const annots = await extractAnnotations(data);
+    const annots = await extractMarks(data);
     const items = mapAnnotations(annots, source, { threshold: 0.5 });
     if (has(ctx.args, "lexical")) lexicalFallback(items, source, 0.6);
     if (ctx.json) {

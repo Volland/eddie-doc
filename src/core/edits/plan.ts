@@ -67,7 +67,13 @@ export function markedRange(
   return hit ? { from: base + hit.start, to: base + hit.end } : null;
 }
 
-/** Where a caret/insert mark sits: just after the text to its left, else line end. */
+/**
+ * Where a caret/insert mark sits: just after the text to its left, else line end.
+ *
+ * The text to the left is looked for on the span's first line, then across the
+ * whole span: a sentence wrapped over several source lines may hold the mark on
+ * any of them.
+ */
 export function insertOffset(source: string, item: ReviewItem): number | null {
   const sp = span(source, item);
   if (!sp) return null;
@@ -76,6 +82,10 @@ export function insertOffset(source: string, item: ReviewItem): number | null {
   if (item.beforeText) {
     const hit = locate(item.beforeText, raw);
     if (hit) return base + hit.end;
+    if (sp.end > sp.start) {
+      const whole = locate(item.beforeText, source.slice(base, lineEnd(source, sp.starts, sp.end)));
+      if (whole) return base + whole.end;
+    }
   }
   return base + raw.length;
 }
@@ -149,6 +159,9 @@ export function availableActions(item: ReviewItem, located: boolean): ActionInfo
   if ((item.kind === "highlight" || item.kind === "underline") && item.comment) {
     out.push({ action: "replace-marked", label: "Replace highlighted text…", needsText: true });
   }
+  if (item.kind === "replace") {
+    out.push({ action: "replace-marked", label: "Replace marked text…", needsText: true });
+  }
   if (item.kind === "insert") {
     out.push({ action: "insert-at-mark", label: "Insert text at mark…", needsText: true });
   }
@@ -165,6 +178,15 @@ export function applyEdits(source: string, edits: TextEdit[]): string {
     out = out.slice(0, e.from) + e.insert + out.slice(e.to);
   }
   return out;
+}
+
+/**
+ * The text an annotation suggests putting in: exactly what the reviewer's tool
+ * recorded when it recorded one (a Word tracked change), else a guess from the
+ * note (see {@link parseSuggestion}).
+ */
+export function suggestionFor(item: { suggestedText?: string; comment?: string }): string {
+  return item.suggestedText ?? parseSuggestion(item.comment ?? "");
 }
 
 /**
@@ -218,7 +240,7 @@ export function planAllConfident(
       ((item.kind === "highlight" || item.kind === "underline") && item.comment)
     ) {
       const r = markedRange(source, item);
-      const value = parseSuggestion(item.comment);
+      const value = suggestionFor(item);
       if (!r || !value) continue;
       out.push({
         id: item.id,
@@ -227,7 +249,7 @@ export function planAllConfident(
       });
     } else if (item.kind === "insert") {
       const at = insertOffset(source, item);
-      const value = parseSuggestion(item.comment);
+      const value = suggestionFor(item);
       if (at == null || !value) continue;
       out.push({
         id: item.id,

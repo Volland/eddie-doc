@@ -110,7 +110,7 @@ export function commentLineFlags(rawLines: string[]): boolean[] {
 }
 
 /** Strip a leading AsciiDoc block/prose marker, returning the prose remainder. */
-function stripLeadMarkers(line: string): string {
+export function stripLeadMarkers(line: string): string {
   return line
     .replace(/^\s*={1,6}\s+/, "") // section titles
     .replace(/^\s*[*\-.]+\s+/, "") // unordered / ordered lists

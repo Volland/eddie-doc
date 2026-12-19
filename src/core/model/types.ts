@@ -32,6 +32,13 @@ export interface RawAnnotation {
    * used to place an insertion at the exact character offset.
    */
   beforeText?: string;
+  /**
+   * The exact text the reviewer's tool recorded as the replacement (for
+   * `replace`) or the insertion (for `insert`) — a Word tracked change, say.
+   * When present it is used as written; otherwise a suggestion is guessed from
+   * the comment (see `suggestionFor` in `edits/plan.ts`).
+   */
+  suggestedText?: string;
   /** Author, if the PDF records it. */
   author?: string;
   /** Annotation rectangle [x1,y1,x2,y2] in PDF points (bottom-left origin). */

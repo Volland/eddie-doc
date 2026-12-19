@@ -158,7 +158,7 @@ export function legacySidecarPath(adocPath: string): string {
 }
 
 /**
- * Identity of a mapping, derived from the annotated PDF's name — the thing an
+ * Identity of a mapping, derived from the annotated PDF's (or Word document's) name — the thing an
  * author recognizes it by. `taken` keeps two PDFs that slug identically from
  * fighting over one file inside the same revision.
  */
@@ -168,7 +168,7 @@ export function mappingIdFromPdf(
 ): string {
   const stem = path
     .basename(pdfPath)
-    .replace(/\.pdf$/i, "")
+    .replace(/\.(pdf|docx)$/i, "")
     .replace(/\.(annotated|reviewed|marked|commented)$/i, "");
   return uniqueId(slug(stem), taken);
 }

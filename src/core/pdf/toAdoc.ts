@@ -30,7 +30,7 @@ export function annotationsToAdoc(
   ];
 
   if (annots.length === 0) {
-    lines.push("No annotations found in this PDF.", "");
+    lines.push("No annotations found in this document.", "");
     return lines.join("\n");
   }
 
@@ -64,8 +64,8 @@ export function annotationsToAdoc(
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
 
-/** Default output path for a PDF's extracted annotations. */
+/** Default output path for a reviewed PDF's (or Word document's) extracted annotations. */
 export function extractedAdocPath(pdfPath: string): string {
-  const base = pdfPath.replace(/(\.annotated)?\.pdf$/i, "");
+  const base = pdfPath.replace(/(\.annotated)?\.(pdf|docx)$/i, "");
   return `${base}.annotations.adoc`;
 }

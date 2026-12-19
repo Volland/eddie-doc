@@ -171,8 +171,8 @@ export default class EddiePlugin extends Plugin implements EditorBridge {
       this.app.workspace.on("file-menu", (menu, file) => {
         if (!(file instanceof TFile)) return;
         const ext = file.extension.toLowerCase();
-        if (ext === "pdf") {
-          menu.addItem((m) => m.setSection("eddie").setTitle("Eddie: map this PDF…").setIcon("message-square").onClick(() => void flows.openReview(this, "ask", file.path)));
+        if (ext === "pdf" || ext === "docx") {
+          menu.addItem((m) => m.setSection("eddie").setTitle(ext === "pdf" ? "Eddie: map this PDF…" : "Eddie: map this Word document's comments…").setIcon("message-square").onClick(() => void flows.openReview(this, "ask", file.path)));
         } else if (isAdocPath(file.path) && this.store.sessionsFor(file.path).length) {
           menu.addItem((m) =>
             m.setSection("eddie").setTitle("Eddie: open review").setIcon("message-square").onClick(async () => {

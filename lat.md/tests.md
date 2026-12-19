@@ -70,6 +70,40 @@ A sidecar changed by another device or sync client must be picked up, merged rat
 
 Its own write echoing back is not a change. A reply from each device both survive, with the other copy kept and the author told. A deleted file is forgotten unless there is unsaved work. A renamed manuscript, PDF, folder or sidecar is followed and the recorded paths rewritten.
 
+## Word documents
+
+Comments read from a `.docx`, built in the test with Node's zlib so the core's own decoder is checked against the reference one.
+
+### Inflate and ZIP reading
+
+The pure-TypeScript inflater must reproduce what zlib compressed at every level and strategy, and reject corrupt data.
+
+The ZIP reader finds stored and deflated entries by name, and a Word document is told from a PDF by its bytes.
+
+### Comments on rendered text
+
+A comment on rendered prose must carry its sentence as the anchor, the exact range as the marked text, and its replies.
+
+A point comment anchors to the sentence before it, tracked deletions stay and insertions are dropped, the page follows Word's last rendered page breaks, and each comment maps to the source line it quotes.
+
+### Comments on raw AsciiDoc
+
+Source pasted into Word must be recognised, its quoted markup cleaned, and each comment mapped to the line it sits on.
+
+A comment on a block attribute anchors to the block's first content line, and ordinary prose is never taken for source.
+
+### Tracked changes
+
+A reviewer's tracked changes must become marks that, applied in bulk, edit the source exactly as the reviewer did.
+
+Whole-word deletions are strikeouts, insertions between words are inserts, and a change inside a word, glued to one by a hyphen, or touching only punctuation replaces whole words. An inserted paragraph is a note, inserted-then-deleted text is dropped, a change in pasted AsciiDoc replaces through its markup, and recorded text beats a guess from the note.
+
+### Mapping a Word document
+
+The review store must map a `.docx` exactly as it maps a PDF.
+
+Every mark is placed, the exact suggestion survives a reload from the sidecar, an imported copy keeps its `.docx` extension, the extension is not part of the mapping's name, and the sample PDF still reads through the same entry point.
+
 ## Edits
 
 Source edits suggested by annotations, as plain offsets.

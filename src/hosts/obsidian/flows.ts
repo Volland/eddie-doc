@@ -15,7 +15,8 @@ import { isCancelled, type Progress } from "../../core/host/progress.js";
 import { readPageGeometry } from "../../core/pdf/pageGeometry.js";
 import { effectiveLine, isConfident } from "../../core/matching/mapper.js";
 import { buildSourceIndex, topMatches } from "../../core/matching/fuzzyMatch.js";
-import { extractAnnotations, readPages } from "../../core/pdf/extract.js";
+import { readPages } from "../../core/pdf/extract.js";
+import { extractMarks, isDocxPath, REVIEWED_EXTENSIONS } from "../../core/model/marks.js";
 import { anchorItems } from "../../core/pdf/anchor.js";
 import { stampPdf } from "../../core/pdf/stamp.js";
 import { annotationsToAdoc, extractedAdocPath } from "../../core/pdf/toAdoc.js";
@@ -40,7 +41,7 @@ import {
 } from "../../core/model/types.js";
 import {
   overlaps,
-  parseSuggestion,
+  suggestionFor,
   planAllConfident,
   planDeleteLines,
   planDeleteStruck,
@@ -195,27 +196,41 @@ export async function loadReviewFolder(plugin: EddiePlugin): Promise<void> {
 
 // -- choosing files -------------------------------------------------------------------
 
-/** A PDF from the vault, newest first; on desktop also one picked from disk and copied in. */
-export async function pickPdf(plugin: EddiePlugin, placeholder: string): Promise<string | undefined> {
+/**
+ * A PDF from the vault, newest first; on desktop also one picked from disk and
+ * copied in. With `reviewed`, a commented Word document may be picked too: it
+ * carries a reviewer's marks as well as a PDF does.
+ */
+export async function pickPdf(
+  plugin: EddiePlugin,
+  placeholder: string,
+  opts: { reviewed?: boolean } = {}
+): Promise<string | undefined> {
   const DISK = "Choose a file from disk…";
+  const exts = opts.reviewed ? REVIEWED_EXTENSIONS : ["pdf"];
   const files = plugin.app.vault
     .getFiles()
-    .filter((f) => f.extension.toLowerCase() === "pdf")
+    .filter((f) => exts.includes(f.extension.toLowerCase()))
     .sort((a, b) => b.stat.mtime - a.stat.mtime)
     .map((f) => f.path);
   const items = Platform.isDesktopApp ? [...files, DISK] : files;
   if (!items.length) {
-    notify(plugin, "Eddie Doc: no PDF in the vault. Put the annotated PDF in your vault first.");
+    notify(
+      plugin,
+      opts.reviewed
+        ? "Eddie Doc: no PDF or Word document in the vault. Put the reviewed file in your vault first."
+        : "Eddie Doc: no PDF in the vault. Put the annotated PDF in your vault first."
+    );
     return undefined;
   }
   const picked = await choose(plugin.app, items, (p) => p, placeholder);
-  if (picked === DISK) return importFromDisk(plugin);
+  if (picked === DISK) return importFromDisk(plugin, opts.reviewed);
   return picked;
 }
 
 /** Desktop only: copy a PDF from outside the vault into it, then offer to map it. */
 export async function importPdfFromDisk(plugin: EddiePlugin): Promise<void> {
-  const target = await importFromDisk(plugin);
+  const target = await importFromDisk(plugin, true);
   if (target) await openReview(plugin, "ask", target);
 }
 
@@ -225,11 +240,13 @@ export function cancelOperation(plugin: EddiePlugin): void {
   else notify(plugin, "Eddie Doc: nothing is running.");
 }
 
-/** Desktop only: read a PDF from anywhere and copy it into the vault. */
-async function importFromDisk(plugin: EddiePlugin): Promise<string | undefined> {
+/** Desktop only: read a PDF (or, with `reviewed`, a Word document) from anywhere and copy it into the vault. */
+async function importFromDisk(plugin: EddiePlugin, reviewed = false): Promise<string | undefined> {
   const file = await new Promise<File | undefined>((resolve) => {
     const input = createEl("input", { type: "file" });
-    input.accept = "application/pdf,.pdf";
+    input.accept = reviewed
+      ? "application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
+      : "application/pdf,.pdf";
     input.addEventListener("change", () => resolve(input.files?.[0]));
     input.addEventListener("cancel", () => resolve(undefined));
     input.click();
@@ -241,9 +258,9 @@ async function importFromDisk(plugin: EddiePlugin): Promise<string | undefined> 
   return target;
 }
 
-/** `foo.pdf` / `foo.annotated.pdf` → `foo.adoc` beside it, if there is one. */
+/** `foo.pdf` / `foo.annotated.pdf` / `foo.docx` → `foo.adoc` beside it, if there is one. */
 async function siblingAdoc(plugin: EddiePlugin, pdfPath: string): Promise<string | undefined> {
-  const base = pdfPath.replace(/(\.annotated)?\.pdf$/i, "");
+  const base = pdfPath.replace(/(\.annotated)?\.(pdf|docx)$/i, "");
   for (const ext of [".adoc", ".asciidoc"]) {
     if (await plugin.host.storage.exists(base + ext)) return base + ext;
   }
@@ -319,7 +336,7 @@ async function promptMappingMeta(
 }
 
 export async function openReview(plugin: EddiePlugin, mode: OpenMode, preselected?: string): Promise<void> {
-  const pdfPath = preselected ?? (await pickPdf(plugin, "Select the annotated PDF to map"));
+  const pdfPath = preselected ?? (await pickPdf(plugin, "Select the annotated PDF or commented Word document to map", { reviewed: true }));
   if (!pdfPath) return;
   const adocPath = await pickAdoc(plugin, pdfPath);
   if (!adocPath) return;
@@ -390,7 +407,7 @@ export async function appendPdfs(plugin: EddiePlugin, sidecarPath?: string, give
     notify(plugin, "Eddie Doc: open a document with a loaded review first.");
     return;
   }
-  const pdfs = given.length ? given : [await pickPdf(plugin, "Select a PDF to add to this mapping")].filter((p): p is string => !!p);
+  const pdfs = given.length ? given : [await pickPdf(plugin, "Select a PDF or Word document to add to this mapping", { reviewed: true })].filter((p): p is string => !!p);
   for (const pdfPath of pdfs) {
     const reviewer = await prompt(plugin.app, "Whose marks are on this PDF?", {
       detail: `${path.basename(pdfPath)} — leave empty if the PDF already names them.`,
@@ -668,7 +685,7 @@ export async function applyAction(plugin: EddiePlugin, action: EditAction, ref =
       const current = source.slice(range.from, range.to);
       const text = await prompt(plugin.app, "Replace marked text", {
         detail: `Replacing “${current.slice(0, 60)}”`,
-        value: parseSuggestion(item.comment) || current,
+        value: suggestionFor(item) || current,
       });
       if (text == null) return;
       edit = planReplaceMarked(source, item, text);
@@ -676,7 +693,7 @@ export async function applyAction(plugin: EddiePlugin, action: EditAction, ref =
     }
     case "insert-at-mark": {
       const text = await prompt(plugin.app, "Insert text at mark", {
-        value: parseSuggestion(item.comment),
+        value: suggestionFor(item),
       });
       if (text == null) return;
       edit = planInsertAtMark(source, item, text);
@@ -899,12 +916,12 @@ async function showUnplaced(
 }
 
 export async function extractAnnotationsToAdoc(plugin: EddiePlugin): Promise<void> {
-  const pdf = await pickPdf(plugin, "Select the annotated PDF to extract");
+  const pdf = await pickPdf(plugin, "Select the annotated PDF or commented Word document to extract", { reviewed: true });
   if (!pdf) return;
-  const toast = startOp(plugin, "Eddie Doc: extracting PDF annotations");
+  const toast = startOp(plugin, "Eddie Doc: extracting annotations");
   try {
     const bytes = await plugin.host.storage.readBytes(pdf);
-    const annots = await extractAnnotations(bytes, toast.progress);
+    const annots = await extractMarks(bytes, toast.progress);
     const adoc = annotationsToAdoc(pdf, annots, stamp());
     const target = await prompt(plugin.app, "Save the extracted annotations as", {
       detail: "A vault path for the new .adoc file.",
@@ -967,6 +984,12 @@ export async function previewPdf(plugin: EddiePlugin, adocPath: string, id: stri
   const pdf = pdfOf(session, item);
   if (!pdf || !(await plugin.host.storage.exists(pdf))) {
     return void plugin.host.notify.warn(`Eddie Doc: the PDF for this annotation is missing (${pdf ?? "no path recorded"}).`);
+  }
+  // A Word document has no page to show; say so only when asked directly, not
+  // while the panel follows the selection.
+  if (isDocxPath(pdf)) {
+    if (focus) notify(plugin, `Eddie Doc: this comment came from ${path.basename(pdf)}, a Word document — there is no PDF page to preview.`);
+    return;
   }
   if (plugin.settings.pdfPreview === "own") {
     try {

@@ -311,6 +311,10 @@
           "type": "string",
           "description": "For caret/insert marks: text left of the caret on the same line."
         },
+        "suggestedText": {
+          "type": "string",
+          "description": "Exact replacement (replace) or insertion (insert) text recorded by the reviewer's tool, such as a Word tracked change. Used as written instead of a suggestion guessed from the comment."
+        },
         "pdf": {
           "type": "string",
           "description": "Id of the added PDF (pdfs[].id) this mark came from. Absent for marks from the mapping's own PDF."

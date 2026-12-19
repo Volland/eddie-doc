@@ -62,6 +62,13 @@ no ads, and loads no remote code.
 - **Extracts** highlights, strikethroughs, underlines, sticky-note comments, and
   caret/insert marks from the PDF (via `pdfjs`), including the comment body and
   author.
+- **Reads Word comments too.** A reviewer who works in Word, Google Docs or
+  LibreOffice can send a commented `.docx` instead of a PDF — either the rendered
+  chapter or the raw AsciiDoc source pasted into a document. Each comment, with
+  its replies, maps onto the source line it quotes, exactly like a PDF mark.
+  **Tracked changes** become strikeout, insert and replace marks carrying the
+  reviewer's exact new text, so *Apply all confident edits* (or `eddie apply`)
+  can make the reviewer's edits in your AsciiDoc source, markup intact.
 - **Maps** each annotation to a source line using fuzzy text matching that
   strips AsciiDoc syntax first, so a highlighted phrase lines up with your
   markup-laden source. Works with Unicode text (incl. Cyrillic).
@@ -394,6 +401,12 @@ are normalized — AsciiDoc delimiters, roles, macros and inline markers strippe
 lowercased, punctuation removed — then compared with a blended Sørensen–Dice
 (bigram) + token-overlap score over a sliding window of source lines. The best
 span above the threshold wins.
+
+A commented Word document (`.docx`) takes the same path. The text each comment
+covers is read from the document and anchored by its sentence. When the document
+is the AsciiDoc source itself, pasted into Word, Eddie recognises the markup,
+strips leading `==`, `*`, `NOTE:` and the like, and anchors a comment on a
+`[source]` or `----` line to the block it opens.
 
 Because it's fuzzy, mapping is robust to the source and PDF not being
 character-identical, but it isn't infallible: low-confidence matches surface as

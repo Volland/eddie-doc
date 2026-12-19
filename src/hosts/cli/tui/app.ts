@@ -18,7 +18,7 @@ import {
   applyEdits,
   availableActions,
   overlaps,
-  parseSuggestion,
+  suggestionFor,
   planAllConfident,
   planDeleteLines,
   planDeleteStruck,
@@ -635,7 +635,7 @@ export class TuiApp {
         label: a.label,
         run: () => {
           if (!a.needsText) return this.confirmFix(v, it, a, "");
-          this.ask(`${a.label.replace(/…$/, "")}: `, parseSuggestion(it.comment || ""), (text) =>
+          this.ask(`${a.label.replace(/…$/, "")}: `, suggestionFor(it), (text) =>
             text.trim() ? this.confirmFix(v, it, a, text) : undefined
           );
         },

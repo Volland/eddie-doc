@@ -37,7 +37,7 @@ import {
   revisionId as revisionIdFor,
   type LayoutConfig,
 } from "./layout.js";
-import { extractAnnotations } from "../pdf/extract.js";
+import { extractMarks } from "./marks.js";
 import {
   bySourcePosition,
   effectiveLine,
@@ -413,7 +413,7 @@ export class ReviewStore {
     // silently disabled staleness detection. Hashing first makes that ordering
     // bug unrepresentable regardless of what the extractor does with the array.
     const pdfSha256 = sha256(bytes);
-    const annots = await extractAnnotations(bytes, opts.progress);
+    const annots = await extractMarks(bytes, opts.progress);
     // Re-binding replaces the mapping's own PDF only. Marks from PDFs added to
     // it later are kept, and must not lend their state to look-alike marks in
     // the new file — so they are left out of the carry and re-mapped apart.
@@ -569,7 +569,7 @@ export class ReviewStore {
     );
   }
 
-  /** Copy an annotated PDF in beside its mapping. Returns the new path. */
+  /** Copy an annotated PDF (or Word document) in beside its mapping. Returns the new path. */
   private async importPdf(
     adocPath: string,
     revision: RevisionInfo,
@@ -579,7 +579,9 @@ export class ReviewStore {
     const folder = documentFolder(this.layout, adocPath);
     if (!folder) return undefined;
     const dir = pdfFolder(folder, revision.id);
-    const target = path.join(dir, `${mappingId}.pdf`);
+    // Keep the reviewed document's own extension: a Word file stays a `.docx`.
+    const ext = /\.docx$/i.test(pdfPath) ? "docx" : "pdf";
+    const target = path.join(dir, `${mappingId}.${ext}`);
     try {
       if (samePath(target, pdfPath)) return target;
       await this.host.storage.copy(pdfPath, target);
@@ -645,7 +647,7 @@ export class ReviewStore {
     }
 
     const sourceText = await this.host.storage.readText(session.adocPath);
-    const annots = await extractAnnotations(original, opts.progress);
+    const annots = await extractMarks(original, opts.progress);
     source.annotationCount = annots.length;
     // Tag each mark with its PDF before mapping, so the fallbacks and the
     // duplicate check see the item exactly as it will be stored.

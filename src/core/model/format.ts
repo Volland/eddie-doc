@@ -153,6 +153,8 @@ export interface AnnotationDoc {
   markedText?: string;
   /** For caret/insert marks: text left of the caret on the same line. */
   beforeText?: string;
+  /** Exact replacement or insertion text recorded by the reviewer's tool. */
+  suggestedText?: string;
   /** Id of the added PDF (`pdfs[].id`) the mark came from; absent for `pdf`. */
   pdf?: string;
   geometry: GeometryDoc;
@@ -265,6 +267,7 @@ interface ReviewDocumentV1 {
       anchoredText?: string;
       markedText?: string;
       beforeText?: string;
+      suggestedText?: string;
       author?: string;
       rect: [number, number, number, number];
       match?: Match | null;
@@ -488,6 +491,7 @@ export function toDocument(
       anchoredText: it.anchoredText || undefined,
       markedText: it.markedText,
       beforeText: it.beforeText,
+      suggestedText: it.suggestedText,
       pdf: it.pdfId || undefined,
       geometry: {
         page: it.page,
@@ -620,6 +624,7 @@ function itemsFromDoc(doc: {
       anchoredText: a.anchoredText ?? "",
       markedText: a.markedText,
       beforeText: a.beforeText,
+      suggestedText: typeof a.suggestedText === "string" ? a.suggestedText : undefined,
       author: a.author,
       rect: g.rect ?? [0, 0, 0, 0],
       pdfId: typeof a.pdf === "string" && a.pdf ? a.pdf : undefined,
@@ -782,6 +787,7 @@ function fromV1(
       anchoredText: it.anchoredText ?? "",
       markedText: it.markedText,
       beforeText: it.beforeText,
+      suggestedText: it.suggestedText,
       author: it.author,
       rect: it.rect,
       match: it.match ?? null,

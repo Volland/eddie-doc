@@ -45,13 +45,15 @@ import { resolveSourcePath } from "../../core/model/format.js";
 import { countNewlines, type ContentChange } from "../../core/matching/posTrack.js";
 import { isAdocDoc, isAdocPath } from "./util.js";
 import { resolveMarkedRange, resolveInsertPosition } from "./ui/precise.js";
-import { extractAnnotations, readPages } from "../../core/pdf/extract.js";
+import { readPages } from "../../core/pdf/extract.js";
+import { extractMarks, isDocxPath, isReviewedDocumentPath, REVIEWED_EXTENSIONS } from "../../core/model/marks.js";
 import { anchorItems } from "../../core/pdf/anchor.js";
 import { stampPdf } from "../../core/pdf/stamp.js";
 import { annotationsToAdoc, extractedAdocPath } from "../../core/pdf/toAdoc.js";
 import { PdfPreviewPanel } from "./ui/pdfPreview.js";
 import { isSessionStale, renderReport } from "../../core/model/report.js";
 import { stripMarkers } from "../../core/source/markers.js";
+import { suggestionFor } from "../../core/edits/plan.js";
 import {
   exposeOnTerminalPath,
   installCliFiles,
@@ -817,10 +819,10 @@ async function resolveReviewPair(
 ): Promise<ReviewPair | undefined> {
   const fsPath = arg?.fsPath;
 
-  // Right-clicked a PDF: let the user choose the .adoc source explicitly
-  // (no filename matching). Default the dialog to the active/sibling .adoc as a
-  // convenience, but the choice is always the user's.
-  if (fsPath && /\.pdf$/i.test(fsPath)) {
+  // Right-clicked a PDF (or a commented Word document): let the user choose
+  // the .adoc source explicitly (no filename matching). Default the dialog to
+  // the active/sibling .adoc as a convenience, but the choice is always the user's.
+  if (fsPath && isReviewedDocumentPath(fsPath)) {
     const suggested = resolveTargetAdoc(store) ?? siblingAdoc(fsPath);
     const adocPath = await pickAdoc(fsPath, suggested);
     if (!adocPath) return undefined;
@@ -1115,9 +1117,9 @@ async function appendPdfs(
     const picked = await vscode.window.showOpenDialog({
       canSelectMany: true,
       openLabel: "Add marks to mapping",
-      title: `Add PDFs to ${title}`,
+      title: `Add PDFs or Word documents to ${title}`,
       defaultUri: vscode.Uri.file(path.dirname(session.pdfPath || session.adocPath)),
-      filters: { PDF: ["pdf"] },
+      filters: { "PDF or Word": [...REVIEWED_EXTENSIONS] },
     });
     pdfPaths = picked?.map((u) => u.fsPath);
   }
@@ -1127,7 +1129,7 @@ async function appendPdfs(
   for (const pdf of pdfPaths) {
     const suggestion = path
       .basename(pdf)
-      .replace(/\.pdf$/i, "")
+      .replace(/\.(pdf|docx)$/i, "")
       .replace(/[._-]+/g, " ")
       .trim();
     const answer = await vscode.window.showInputBox({
@@ -1300,7 +1302,7 @@ async function promptMappingMeta(
     previous?.origin ??
     path
       .basename(pdfPath)
-      .replace(/\.pdf$/i, "")
+      .replace(/\.(pdf|docx)$/i, "")
       .replace(/[._-]+/g, " ")
       .trim();
   const origin = await vscode.window.showInputBox({
@@ -1708,12 +1710,12 @@ async function switchReview(store: ReviewStore): Promise<void> {
  */
 async function extractAnnotationsToAdoc(arg?: vscode.Uri): Promise<void> {
   let pdfPath = arg?.fsPath;
-  if (!pdfPath || !/\.pdf$/i.test(pdfPath)) {
+  if (!pdfPath || !isReviewedDocumentPath(pdfPath)) {
     const picked = await vscode.window.showOpenDialog({
       canSelectMany: false,
       openLabel: "Extract annotations",
-      title: "Select the annotated PDF to extract",
-      filters: { PDF: ["pdf"] },
+      title: "Select the annotated PDF (or commented Word document) to extract",
+      filters: { "PDF or Word": [...REVIEWED_EXTENSIONS] },
     });
     pdfPath = picked?.[0]?.fsPath;
   }
@@ -1723,12 +1725,12 @@ async function extractAnnotationsToAdoc(arg?: vscode.Uri): Promise<void> {
   await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: "Eddie Doc: extracting PDF annotations…",
+      title: "Eddie Doc: extracting annotations…",
     },
     async () => {
       try {
         const bytes = new Uint8Array(fs.readFileSync(source));
-        const annots = await extractAnnotations(bytes);
+        const annots = await extractMarks(bytes);
         const adoc = annotationsToAdoc(source, annots, new Date().toISOString());
 
         const defaultUri = vscode.Uri.file(extractedAdocPath(source));
@@ -1754,9 +1756,9 @@ async function extractAnnotationsToAdoc(arg?: vscode.Uri): Promise<void> {
   );
 }
 
-/** Find the .adoc that sits next to a PDF (foo.pdf / foo.annotated.pdf → foo.adoc). */
+/** Find the .adoc that sits next to a PDF (foo.pdf / foo.annotated.pdf / foo.docx → foo.adoc). */
 function siblingAdoc(pdfPath: string): string | undefined {
-  const base = pdfPath.replace(/(\.annotated)?\.pdf$/i, "");
+  const base = pdfPath.replace(/(\.annotated)?\.(pdf|docx)$/i, "");
   for (const ext of [".adoc", ".asciidoc"]) {
     const candidate = base + ext;
     if (fs.existsSync(candidate)) return candidate;
@@ -1801,7 +1803,7 @@ async function pickPdf(adocPath: string): Promise<string | undefined> {
     canSelectMany: false,
     openLabel: "Map annotations",
     defaultUri,
-    filters: { PDF: ["pdf"] },
+    filters: { "PDF or Word": [...REVIEWED_EXTENSIONS] },
   });
   return picked?.[0]?.fsPath;
 }
@@ -2090,6 +2092,19 @@ function previewItem(
   const session = store.get(adocPath);
   const item = store.findItem(adocPath, id);
   if (!session || !item) return;
+  const source = itemPdfPath(session, item);
+  // A Word document has no page to draw: offer to open it in its own app.
+  if (isDocxPath(source)) {
+    void vscode.window
+      .showInformationMessage(
+        `Eddie Doc: this comment came from ${path.basename(source)}, a Word document — there is no PDF page to preview.`,
+        "Open Document"
+      )
+      .then((choice) => {
+        if (choice) void vscode.env.openExternal(vscode.Uri.file(source));
+      });
+    return;
+  }
   const num = numberLabel(item);
   preview.show(
     itemPdfPath(session, item),
@@ -2097,20 +2112,6 @@ function previewItem(
     item.rect,
     `${num ? `${num} · ` : ""}${KIND_LABEL[item.kind]} · p${item.page}`
   );
-}
-
-/** Best-guess replacement text from a free-form editor comment. */
-function parseSuggestion(comment: string): string {
-  const c = comment.replace(/\s+/g, " ").trim();
-  // Prefer text inside quotes: 'like this' or "like this" or “smart quotes”.
-  const q = c.match(/['"“”‘’«»]([^'"“”‘’«»]{2,})['"“”‘’«»]/);
-  if (q) return q[1].trim();
-  // Strip a leading directive like "Reword:" / "Replace with -".
-  const stripped = c.replace(
-    /^(reword|replace(?:\s+with)?|change(?:\s+to)?|use|rewrite(?:\s+as)?)\s*[:\-–—]?\s*/i,
-    ""
-  );
-  return stripped.trim();
 }
 
 async function applyReplace(
@@ -2131,7 +2132,7 @@ async function applyReplace(
     return;
   }
   const current = doc.getText(range);
-  const value = parseSuggestion(item.comment) || current;
+  const value = suggestionFor(item) || current;
   const replacement = await vscode.window.showInputBox({
     title: "Replace marked text",
     prompt: `Replacing “${current.slice(0, 60)}”`,
@@ -2444,7 +2445,7 @@ async function applyInsert(
     );
     return;
   }
-  const value = parseSuggestion(item.comment);
+  const value = suggestionFor(item);
   const text = await vscode.window.showInputBox({
     title: "Insert text at mark",
     prompt: "Text to insert at the caret position",
@@ -2551,7 +2552,7 @@ async function applyAllEdits(store: ReviewStore): Promise<void> {
       ((item.kind === "highlight" || item.kind === "underline") && item.comment)
     ) {
       const range = resolveMarkedRange(doc, item);
-      const value = parseSuggestion(item.comment);
+      const value = suggestionFor(item);
       if (!range || !value) continue;
       const before = doc.getText(range);
       planned.push({
@@ -2561,7 +2562,7 @@ async function applyAllEdits(store: ReviewStore): Promise<void> {
       });
     } else if (item.kind === "insert") {
       const pos = resolveInsertPosition(doc, item);
-      const value = parseSuggestion(item.comment);
+      const value = suggestionFor(item);
       if (!pos || !value) continue;
       planned.push({
         id: item.id,

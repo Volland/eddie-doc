@@ -76,6 +76,14 @@ export function resolveInsertPosition(
   if (item.beforeText) {
     const hit = locate(item.beforeText, raw);
     if (hit) return document.positionAt(base + hit.end);
+    // A sentence wrapped over several source lines may hold the mark on any of them.
+    if (lines.end > lines.start) {
+      const whole = document.getText(
+        new vscode.Range(lineRange.start, document.lineAt(lines.end).range.end)
+      );
+      const wide = locate(item.beforeText, whole);
+      if (wide) return document.positionAt(base + wide.end);
+    }
   }
   return document.lineAt(lines.start).range.end;
 }
