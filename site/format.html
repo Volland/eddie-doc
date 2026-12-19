@@ -26,6 +26,7 @@
     </a>
     <span class="spacer"></span>
     <a class="link" href="index.html">Home</a>
+    <a class="link" href="word.html">Word</a>
     <a class="link" href="agents.html">AI agents</a>
     <a class="link" href="#items">Items</a>
     <a class="link" href="schema/review-v2.schema.json">Schema</a>
@@ -147,9 +148,21 @@
         <tr><td><code>anchoredText</code></td><td class="req">–</td><td>Text physically under the markup. Over-captures the whole line for robust matching.</td></tr>
         <tr><td><code>markedText</code></td><td class="req">–</td><td>The tightly-bounded text inside the markup quads — used for character-precise delete/replace.</td></tr>
         <tr><td><code>beforeText</code></td><td class="req">–</td><td>For <code>insert</code> (caret) marks: text left of the caret on the same line, to place the insertion at the exact offset.</td></tr>
+        <tr><td><code>suggestedText</code></td><td class="req">–</td><td>For <code>replace</code> and <code>insert</code> marks: the exact new text the reviewer's tool recorded, such as a Word tracked change. Used as written; without it a suggestion is guessed from <code>comment</code>. <span class="muted">Since 1.5.</span></td></tr>
         <tr><td><code>geometry</code></td><td class="req">✓</td><td>Position in the PDF — <code>page</code> (1-based), <code>unit: "pt"</code>, <code>origin: "bottom-left"</code>, <code>rect: [x0,y0,x1,y1]</code>. Optional reserved <code>quadPoints</code>.</td></tr>
       </tbody>
     </table>
+    </div>
+    <div class="callout">
+      <b>A Word document in place of a PDF.</b> When the reviewer sent a <code>.docx</code>,
+      <code>pdf.path</code> simply ends in <code>.docx</code>. Its comments are items of kind
+      <code>comment</code> with the commented words as <code>markedText</code>; its tracked
+      changes are <code>strikeout</code>, <code>insert</code> and <code>replace</code> items
+      with the new text in <code>suggestedText</code>. A Word file has no page geometry:
+      <code>page</code> is where Word last laid the remark out (1 when unknown) and
+      <code>rect</code> is the zero-area box <code>[offset, 0, offset, 0]</code>, the remark's
+      character position, which keeps reading order. Do not draw it.
+      <a href="word.html">About Word reviews →</a>
     </div>
 
     <h3><code>match</code> — computed (a cache, <code>null</code> when unmatched)</h3>

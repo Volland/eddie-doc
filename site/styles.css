@@ -180,6 +180,21 @@ h4 { margin: 22px 0 6px; font-size: 1rem; }
 .prompt::before { content: "You → agent"; display: block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
 
+/* ---- Word page: tracked changes and a comment bubble ---- */
+ins.tc { text-decoration: underline 2px var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 3px; padding: 0 1px; }
+del.tc { text-decoration: line-through 2px var(--strike); color: var(--strike); }
+.demo .doc.word { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); gap: 18px; align-items: start; }
+.demo .doc.word p { margin: 0; }
+.wc { background: var(--hl); border-radius: 3px; padding: 0 2px; }
+.wc::after { content: attr(data-n); font-size: .7rem; font-weight: 700; vertical-align: super; color: var(--accent); margin-left: 2px; }
+.wbubble {
+  border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px;
+  background: var(--bg); padding: 10px 12px; font-size: .88rem;
+}
+.wbubble b { display: block; font-size: .78rem; color: var(--fg-soft); }
+.wbubble .reply { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+@media (max-width: 640px) { .demo .doc.word { grid-template-columns: 1fr; } }
+
 /* ---- narrow screens: nothing may be wider than the viewport ---- */
 .grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .two { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }

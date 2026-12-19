@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word documents — Eddie Doc maps Word comments and tracked changes onto AsciiDoc</title>
+<meta name="description" content="Your editor works in Word? Eddie Doc maps the comments and tracked changes in a .docx back onto the AsciiDoc source it came from, and can apply the editor's changes to your .adoc with the markup intact.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M4.2 3.8 C4.2 8.2 4 9.4 5 12.4 C6 17.4 9 20 12 20 C15 20 18 17.4 19 12.4 C20 9.4 19.8 8.2 19.8 3.8 L15 6.8 C13 6 11 6 9 6.8 Z"/>
+        <path d="M7.3 10.7 Q8.5 9.3 9.7 10.2 Q8.5 11.3 7.3 10.7 Z" fill="currentColor" stroke="none"/>
+        <path d="M16.7 10.7 Q15.5 9.3 14.3 10.2 Q15.5 11.3 16.7 10.7 Z" fill="currentColor" stroke="none"/>
+        <path d="M9.4 12.7 L14.6 12.7 C13.6 16.5 12 19.3 12 19.3 C12 19.3 10.4 16.5 9.4 12.7 Z"/>
+        <line x1="12" y1="14.7" x2="12" y2="18.5"/>
+        <circle cx="12" cy="13.8" r="0.72" fill="currentColor" stroke="none"/>
+        <path d="M8.7 14.4 L3.9 13.9 M8.9 15.9 L4.4 16.9 M15.3 14.4 L20.1 13.9 M15.1 15.9 L19.6 16.9"/>
+      </svg>
+      Eddie Doc
+    </a>
+    <span class="spacer"></span>
+    <a class="link" href="index.html">Home</a>
+    <a class="link" href="word.html">Word</a>
+    <a class="link" href="agents.html">AI agents</a>
+    <a class="link" href="format.html">Review Format</a>
+    <a class="link" href="support.html">Support</a>
+    <a class="link gh" href="https://github.com/Volland/eddie-doc">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">New in Eddie Doc 1.5 &middot; Word documents</span>
+    <h1>Your editor works in Word. You write in AsciiDoc.</h1>
+    <p class="lead">
+      Send the chapter as a <code>.docx</code>, get it back with comments and tracked
+      changes, and Eddie Doc maps every one of them onto the line of
+      <code>.adoc</code> it came from. Comments become remarks you answer and
+      resolve. Tracked changes become edits you can apply to your source in one go,
+      with your markup left intact.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=pavlyshyn.eddie-doc">Get Eddie Doc 1.5</a>
+      <a class="btn" href="#send">Make a Word copy</a>
+      <a class="btn" href="#changes">Tracked changes</a>
+      <a class="btn" href="#use">VS Code, Obsidian, CLI</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section id="demo">
+  <div class="wrap">
+    <h2>What comes back, and where it lands</h2>
+    <p class="sub">A paragraph as the editor returned it in Word, and what Eddie Doc makes of it.</p>
+    <div class="demo">
+      <div class="doc word">
+        <p>A knowledge graph is a <ins class="tc">well-</ins>structured representation of
+        information. Unlike a relational database<del class="tc">,</del> a graph places
+        <span class="wc" data-n="1">relationships at the center</span> of the model.
+        The phrase “Alice <del class="tc">knows</del><ins class="tc">trusts</ins> Bob” is
+        a single relationship with a clear direction.</p>
+        <aside class="wbubble"><b>1 · Ann Editor</b> Say why this matters.
+          <span class="reply"><b>Author</b> Agreed, adding a sentence.</span></aside>
+      </div>
+      <div class="note">
+        <b>Replace</b> “structured” → “well-structured” · line&nbsp;6 &nbsp;·&nbsp;
+        <b>Replace</b> “database, a” → “database a” · line&nbsp;7 &nbsp;·&nbsp;
+        <b>Comment</b> “Say why this matters.” with its reply · line&nbsp;7 &nbsp;·&nbsp;
+        <b>Replace</b> “knows” → “trusts” · line&nbsp;19
+      </div>
+    </div>
+    <p class="muted" style="margin-top:14px">
+      Each remark is numbered, carries the reviewer's name, and is kept in the same
+      review file as a PDF review, so rounds, replies, reports and stamping work the
+      same way.
+    </p>
+  </div>
+</section>
+
+<section id="kinds">
+  <div class="wrap">
+    <h2>Two kinds of Word document</h2>
+    <p class="sub">Eddie Doc reads the document's own lines and works out which one it was given.</p>
+    <div class="two">
+      <div class="card">
+        <h3><span class="ic">▤</span> The rendered chapter</h3>
+        <p>The chapter as a reader sees it: produced by your toolchain, or exported from
+        an HTML or PDF render. A comment is matched by the sentence it sits in, the way a
+        highlight on a PDF is.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ic">‹›</span> The AsciiDoc source itself</h3>
+        <p>The <code>.adoc</code> pasted or opened in Word, one source line per paragraph.
+        Eddie recognises the markup, ignores <code>==</code>, <code>*</code>,
+        <code>NOTE:</code> and the like when matching, and attaches a comment on a
+        <code>[source]</code> or <code>----</code> line to the block it opens.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="changes">
+  <div class="wrap">
+    <h2>Tracked changes become edits</h2>
+    <p class="sub">Every change is turned into the simplest edit that can be applied to your source safely.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>In Word</th><th>In Eddie Doc</th></tr></thead>
+        <tbody>
+          <tr><td>A comment, with its replies</td><td>A <b>comment</b> remark with the commented words quoted. Never turned into an edit.</td></tr>
+          <tr><td>Whole words deleted</td><td>A <b>strikeout</b>: <i>Delete struck text</i>.</td></tr>
+          <tr><td>Words inserted between words</td><td>An <b>insert</b>, placed after the words before it.</td></tr>
+          <tr><td>Words replaced</td><td>A <b>replace</b> with the editor's exact new text.</td></tr>
+          <tr><td>A change inside a word (<code>facts</code> → <code>fact</code>), across a hyphen, or to punctuation</td><td>A <b>replace</b> of the whole word or words, so it is found in your source exactly.</td></tr>
+          <tr><td>A new paragraph</td><td>A note on the paragraph above it, for you to place. Never inserted automatically.</td></tr>
+          <tr><td>Text one reviewer inserted and another deleted</td><td>Ignored: it was never in your source and is not in the result.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Apply them all, markup intact</h3>
+    <p>
+      <b>Apply All Confident Edits</b> in VS Code and Obsidian, or <code>eddie apply</code>
+      on the command line, makes every confidently placed change in your <code>.adoc</code>.
+      Changes are found by their words, not by position, so they go through your markup:
+    </p>
+<pre><code><span class="tok-com"># the editor changed "matter" to "count" in Word</span>
+- Retrieval picks the few facts that *matter* for the current step.
++ Retrieval picks the few facts that *count* for the current step.</code></pre>
+    <div class="callout">
+      The editor's comments and tracked changes stay in the Word file. Eddie never
+      changes the <code>.docx</code>; it records where each remark landed and what you
+      did about it in its own review file.
+    </div>
+  </div>
+</section>
+
+<section id="send">
+  <div class="wrap">
+    <h2>Sending a Word copy</h2>
+    <p class="sub">Any route to a <code>.docx</code> works. Two that keep the text close to your source:</p>
+    <h3>Rendered, through DocBook and pandoc</h3>
+<pre><code>asciidoctor -b docbook -o build/ch04.xml manuscript/ch04.adoc
+pandoc -f docbook -t docx -o build/ch04.docx build/ch04.xml</code></pre>
+    <h3>Or the source itself</h3>
+    <p>Open the <code>.adoc</code> in Word (or paste it into a blank document) and send that.
+    The editor sees your markup; you get comments and changes on the exact source lines.</p>
+    <p class="muted">Word, Google Docs (download as <code>.docx</code>), LibreOffice and Pages all write files Eddie can read.</p>
+  </div>
+</section>
+
+<section id="use">
+  <div class="wrap">
+    <h2>Map it</h2>
+    <p class="sub">Wherever Eddie Doc takes an annotated PDF, it now takes a <code>.docx</code> as well.</p>
+    <div class="grid">
+      <div class="card">
+        <h3><span class="ic">▣</span> VS Code</h3>
+        <p>Run <b>Eddie Doc: Open PDF Review</b> and pick the Word file, or right-click a
+        <code>.docx</code> in the Explorer.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ic">◇</span> Obsidian</h3>
+        <p>Put the <code>.docx</code> in your vault, then <b>Open PDF review</b>, or
+        right-click it: <b>Eddie: map this Word document's comments…</b></p>
+      </div>
+      <div class="card">
+        <h3><span class="ic">›_</span> Command line</h3>
+        <p><code>eddie open ch04.adoc ch04-acme.docx</code>, then
+        <code>eddie apply ch04.adoc --dry-run</code> to see the editor's changes before
+        making them.</p>
+      </div>
+      <div class="card">
+        <h3><span class="ic">✦</span> AI agents</h3>
+        <p>The Agent Skills know Word reviews: comments are answered, tracked changes are
+        reviewed and applied. Run <code>eddie skills</code> again to update them.</p>
+        <p><a href="agents.html">Eddie with AI agents →</a></p>
+      </div>
+    </div>
+<pre><code><span class="tok-com"># the whole round trip from a terminal</span>
+eddie open manuscript/ch04.adoc ~/Downloads/ch04-acme.docx --origin "Acme"
+eddie list manuscript/ch04.adoc                <span class="tok-com"># comments and changes, numbered</span>
+eddie apply manuscript/ch04.adoc --dry-run     <span class="tok-com"># the editor's changes as edits</span>
+eddie apply manuscript/ch04.adoc --yes
+eddie reply manuscript/ch04.adoc 3 "Added a sentence on why."
+eddie resolve manuscript/ch04.adoc 3</code></pre>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>Good to know</h2>
+    <p class="sub">What a Word review does not carry over yet.</p>
+    <ul>
+      <li>A Word file has no pages to show, so <b>Preview</b> names or opens the file instead of jumping to a page.</li>
+      <li>A comment marked <i>Resolved</i> in Word arrives open; resolve it in Eddie when you have dealt with it.</li>
+      <li>Formatting-only changes (bold, italic, styles) are not turned into edits.</li>
+      <li>A bulk deletion removes exactly the deleted words; check the spacing around it in the diff.</li>
+    </ul>
+    <div class="cta" style="margin-top:20px">
+      <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=pavlyshyn.eddie-doc">Install from the Marketplace</a>
+      <a class="btn" href="https://www.npmjs.com/package/@eddie-doc/cli">@eddie-doc/cli on npm</a>
+      <a class="btn" href="format.html">Review Format</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Eddie Doc — AsciiDoc PDF Review</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/Volland/eddie-doc">GitHub</a>
+    <a href="word.html">Word</a>
+    <a href="agents.html">AI agents</a>
+    <a href="format.html">Review Format</a>
+    <a href="support.html">Support</a>
+  </div>
+</footer>
+
+</body>
+</html>
