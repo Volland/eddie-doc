@@ -3,7 +3,7 @@
   "name": "Eddie Doc",
   "version": "1.4.6",
   "minAppVersion": "1.7.2",
-  "description": "Map an editor's PDF annotations back onto your AsciiDoc source as navigable, resolvable review items.",
+  "description": "Map an editor's PDF annotations or Word comments and tracked changes back onto your AsciiDoc source as navigable, resolvable review items.",
   "author": "Volodymyr Pavlyshyn",
   "authorUrl": "https://volland.github.io/eddie-doc/",
   "isDesktopOnly": false

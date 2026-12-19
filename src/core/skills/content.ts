@@ -44,11 +44,13 @@ function frontmatter(name: string, description: string, version: string): string
 }
 
 const REVIEW_DESCRIPTION =
-  "Work through an editor's PDF review of an AsciiDoc manuscript with the `eddie` CLI (Eddie Doc): " +
-  "list open remarks, read each in its source context, edit the .adoc, reply, resolve, apply suggested " +
-  "edits and place unmatched marks. Use when the user mentions editor or copyeditor comments, review " +
-  "remarks, an annotated PDF, `.eddie/` folders or `*.review.json` files, or asks to address, answer or " +
-  "resolve review feedback on .adoc files. Do not use for writing new content unrelated to a review.";
+  "Work through an editor's review of an AsciiDoc manuscript with the `eddie` CLI (Eddie Doc), whether it " +
+  "came as an annotated PDF or as a Word document with comments and tracked changes: list open remarks, " +
+  "read each in its source context, edit the .adoc, reply, resolve, apply suggested edits and place " +
+  "unmatched marks. Use when the user mentions editor or copyeditor comments, review remarks, an annotated " +
+  "PDF, Word comments or tracked changes on a chapter, `.eddie/` folders or `*.review.json` files, or asks " +
+  "to address, answer or resolve review feedback on .adoc files. Do not use for writing new content " +
+  "unrelated to a review.";
 
 const ANCHORS_DESCRIPTION =
   "Rules for editing AsciiDoc (.adoc) files that contain `// eddie:<id>` comment lines placed by Eddie Doc. " +
@@ -57,17 +59,18 @@ const ANCHORS_DESCRIPTION =
 
 const PIPELINE_DESCRIPTION =
   "Run Eddie Doc's review round-trip from scripts or the terminal: map a newly returned annotated PDF " +
-  "(new round or second reviewer), inspect rounds and mappings, export Markdown review reports, stamp " +
+  "or commented Word document (.docx) (new round or second reviewer), inspect rounds and mappings, export Markdown review reports, stamp " +
   "replies into a fresh asciidoctor-pdf render, and gate CI on open remarks. Use when the user asks to " +
-  "import an editor's PDF, start a review round, send a review back, stamp or build reviewed PDFs, or " +
+  "import an editor's PDF or Word file, start a review round, send a review back, stamp or build reviewed PDFs, or " +
   "automate Eddie Doc in a build.";
 
 function reviewSkill(version: string): Skill {
   const body = `# Working through an editorial review with \`eddie\`
 
-An editor marked up a PDF rendered from the user's AsciiDoc source. Eddie Doc
-mapped every mark (highlight, strikeout, comment, insert) onto the source line it
-refers to. Your job is to work through those remarks: change the prose where the
+An editor marked up a PDF rendered from the user's AsciiDoc source, or commented
+on the chapter in Word (Google Docs, LibreOffice). Eddie Doc mapped every mark
+(highlight, strikeout, comment, insert, and each Word comment and tracked change)
+onto the source line it refers to. Your job is to work through those remarks: change the prose where the
 editor is right, answer where a decision needs explaining, and record what was
 done so the editor sees it.
 
@@ -79,8 +82,8 @@ done so the editor sees it.
    Command in PATH*).
 2. Find what is under review: \`eddie status\` (every reviewed document) or
    \`eddie rounds <file.adoc>\` (one document's rounds and mappings).
-3. If the editor's PDF has not been mapped yet, see the \`eddie-pipeline\` skill
-   (\`eddie open <file.adoc> <annotated.pdf>\`).
+3. If the editor's PDF or Word file has not been mapped yet, see the
+   \`eddie-pipeline\` skill (\`eddie open <file.adoc> <annotated.pdf|reviewed.docx>\`).
 
 Always pass \`--json\` when you read output, and work on one document at a time.
 
@@ -114,6 +117,25 @@ For each remark:
    - *Needs the author* (a factual claim, a figure, a structural change): reply
      with a question or a proposal, leave it open, and tell the user.
 3. Move on. Re-run \`list\` now and then; numbers never change.
+
+### Remarks from a Word document
+
+A \`.docx\` review arrives as two sorts of remark:
+
+- **Comments** (kind \`comment\`): questions and notes, with the commented words as
+  the marked text. Treat them like any editor's note; \`apply\` never turns a
+  comment into an edit.
+- **Tracked changes** (kinds \`strikeout\`, \`insert\`, \`replace\`): the editor's
+  own edits, already cut to whole words, with the exact new text in
+  \`suggestedText\` (shown by \`show --json\`). They are mechanical edits: review
+  them, then \`fix\` one or \`apply\` them all as below. The new text is taken as
+  written, so check it reads right in the AsciiDoc (markup, attribute
+  references, line breaks).
+- A comment reading *"Insert a new paragraph after this one: …"* is an inserted
+  paragraph; it is never applied automatically. Add the paragraph by hand below
+  the one the remark sits on, then reply and resolve.
+
+\`eddie preview\` has no page to show for a Word remark; it names the file.
 
 ### Many mechanical edits at once
 
@@ -253,11 +275,18 @@ Check the CLI first: \`eddie version\` (or use \`npx @eddie-doc/cli\` instead of
 \`eddie\`). Settings come from \`.vscode/settings.json\` (\`eddieDoc.*\`), \`.eddie.json\`
 or \`EDDIE_DOC_*\` variables; \`eddie config\` shows them and the workspace root.
 
-## Map an annotated PDF
+## Map an annotated PDF or a commented Word document
 
 \`\`\`bash
 eddie open ch04.adoc ~/Downloads/ch04-acme.pdf --origin "Acme" --type copyedit
+eddie open ch04.adoc ~/Downloads/ch04-acme.docx --origin "Acme"   # Word works the same way
 \`\`\`
+
+A \`.docx\` may be the rendered chapter or the AsciiDoc source pasted into Word;
+Eddie tells them apart. Its comments (with their replies) and its tracked changes
+become remarks. Tracked changes are applied with \`eddie apply\`; comments never
+are. \`eddie map ch04.docx ch04.adoc\` checks where everything lands without
+saving.
 
 - First PDF for a document: round 1 is created.
 - A second reviewer's copy of the **same draft**: run \`open\` again; it joins the
@@ -265,7 +294,8 @@ eddie open ch04.adoc ~/Downloads/ch04-acme.pdf --origin "Acme" --type copyedit
 - The editor's marks on a **new draft**: add \`--new-round\`. Resolutions and
   replies carry forward to matching remarks.
 - The same editor sent the chapter again with **more marks**:
-  \`eddie append ch04.adoc more.pdf\` adds only the new ones to the mapping.
+  \`eddie append ch04.adoc more.pdf\` (or \`more.docx\`) adds only the new ones to
+  the mapping.
 - \`open\` writes \`// eddie:\` anchor comments into the .adoc by default (they never
   render). Pass \`--no-anchor\` if the user does not want the source touched. Tell
   the user the source changed either way.
@@ -286,7 +316,8 @@ eddie stamp build/ch04.pdf ch04.adoc        # marks + replies written into a cop
 
 \`stamp\` never modifies the clean render; it prints where the stamped PDF went
 and lists any mark it could not place. \`--all-in-round\` puts every reviewer of the
-round on one PDF. With several reviewers, export one report per mapping
+round on one PDF. Remarks that came from a Word document are stamped onto the PDF
+like any other, so the editor gets the answers on a render either way. With several reviewers, export one report per mapping
 (\`--mapping <id>\`).
 
 ## Automate
@@ -335,8 +366,8 @@ full options.
 
 | Command | Does |
 | --- | --- |
-| \`eddie open <file.adoc> <annotated.pdf> [--new-round] [--origin O] [--no-anchor]\` | Map an annotated PDF onto the source. |
-| \`eddie append <file.adoc> <more.pdf>...\` | Add more PDFs' marks to the mapping. |
+| \`eddie open <file.adoc> <annotated.pdf|reviewed.docx> [--new-round] [--origin O] [--no-anchor]\` | Map an annotated PDF, or a Word document's comments, onto the source. |
+| \`eddie append <file.adoc> <more.pdf|more.docx>...\` | Add more PDFs' (or Word documents') marks to the mapping. |
 | \`eddie merge <file.adoc> <mapping>... --into <mapping>\` | Fold mappings into one (asks first). |
 | \`eddie rounds [file.adoc]\` | Rounds and mappings of a document, or of the workspace. |
 | \`eddie describe <file.adoc> [--label L] [--round-label L] …\` | Label a mapping and its round. |
@@ -355,13 +386,13 @@ full options.
 | \`eddie remap-item <file.adoc> <item>\` | Re-match one remark automatically. |
 | \`eddie triage <file.adoc> [-i]\` | Candidate lines for unmatched remarks. |
 | \`eddie reply <file.adoc> <item> <text>\` | Answer a remark (\`--edit <id>\`, \`--delete <id>\`). |
-| \`eddie preview <file.adoc> <item> [--open]\` | The PDF page a remark came from. |
+| \`eddie preview <file.adoc> <item> [--open]\` | The PDF page a remark came from (or the .docx it came from). |
 
 ## Editing the source
 
 | Command | Does |
 | --- | --- |
-| \`eddie apply <file.adoc> [--dry-run] [--yes]\` | Apply every confident delete / replace / insert. |
+| \`eddie apply <file.adoc> [--dry-run] [--yes]\` | Apply every confident delete / replace / insert, Word tracked changes included. |
 | \`eddie fix <file.adoc> <item> [action] [--text T]\` | One remark's edit: delete-struck, delete-lines, replace-marked, insert-at-mark, insert-note. |
 | \`eddie anchor <file.adoc>\` | Write \`// eddie:\` markers for placed remarks. |
 | \`eddie strip <file.adoc>\` | Remove every marker. |
@@ -372,8 +403,8 @@ full options.
 | --- | --- |
 | \`eddie report <file.adoc> [-o out.md]\` | Markdown review report. |
 | \`eddie stamp <fresh.pdf> <file.adoc> [--all-in-round]\` | Write marks and replies into a fresh render. |
-| \`eddie extract <annotated.pdf>\` | Annotations as standalone AsciiDoc or JSON. |
-| \`eddie map <annotated.pdf> <file.adoc>\` | Extract and match without saving. |
+| \`eddie extract <annotated.pdf|reviewed.docx>\` | Annotations as standalone AsciiDoc or JSON. |
+| \`eddie map <annotated.pdf|reviewed.docx> <file.adoc>\` | Extract and match without saving. |
 
 ## Workspace
 

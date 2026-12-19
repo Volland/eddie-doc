@@ -6,7 +6,7 @@ Eddie Doc ships Agent Skills that teach AI coding tools to use it: working throu
 
 Three skills in the open Agent Skills format (`<name>/SKILL.md` with `name` and `description` frontmatter), defined as strings in [[src/core/skills/content.ts#eddieSkills]].
 
-`eddie-review` covers the remark loop (list, show, edit, reply, resolve, fix, apply, triage) and carries `references/commands.md`, a one-line-per-command reference. `eddie-anchors` holds the marker rules from `docs/MANUSCRIPT-CLAUDE.md`. `eddie-pipeline` covers mapping PDFs, rounds, reports, stamping and CI. Strings rather than files, so every Host, Obsidian on mobile included, installs them without a bundle directory. A test holds every `eddie <command>` the skills mention to the CLI's real command list.
+`eddie-review` covers the remark loop (list, show, edit, reply, resolve, fix, apply, triage), including Word comments and tracked changes, and carries `references/commands.md`, a one-line-per-command reference. `eddie-anchors` holds the marker rules from `docs/MANUSCRIPT-CLAUDE.md`. `eddie-pipeline` covers mapping PDFs and Word documents, rounds, reports, stamping and CI. Strings rather than files, so every Host, Obsidian on mobile included, installs them without a bundle directory. A test holds every `eddie <command>` the skills mention to the CLI's real command list.
 
 ## Where each tool looks
 

@@ -1,7 +1,7 @@
 {
   "name": "@eddie-doc/cli",
   "version": "1.4.6",
-  "description": "Map an editor's PDF annotations back onto your AsciiDoc source from the command line: highlights, strikeouts, comments and inserts become tracked, resolvable review items. The CLI of the Eddie Doc VS Code extension and Obsidian plugin.",
+  "description": "Map an editor's PDF annotations, or a Word document's comments and tracked changes, back onto your AsciiDoc source from the command line: highlights, strikeouts, comments and inserts become tracked, resolvable review items. The CLI of the Eddie Doc VS Code extension and Obsidian plugin.",
   "license": "MIT",
   "author": "Volodymyr Pavlyshyn",
   "homepage": "https://volland.github.io/eddie-doc/",
@@ -21,6 +21,8 @@
     "review",
     "copyedit",
     "proofreading",
+    "word",
+    "docx",
     "cli",
     "publishing"
   ],

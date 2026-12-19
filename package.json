@@ -1,7 +1,7 @@
 {
   "name": "eddie-doc",
   "displayName": "Eddie Doc — AsciiDoc PDF Review",
-  "description": "Map annotations from an editor's PDF back onto your AsciiDoc source: highlights, strikethroughs, comments and inserted text become navigable, resolvable review items in the editor.",
+  "description": "Map annotations from an editor's PDF, or comments and tracked changes from a Word document, back onto your AsciiDoc source: highlights, strikethroughs, comments and inserted text become navigable, resolvable review items in the editor.",
   "version": "1.4.6",
   "publisher": "pavlyshyn",
   "license": "MIT",
@@ -28,6 +28,9 @@
     "review",
     "editing",
     "proofreading",
+    "word",
+    "docx",
+    "track changes",
     "adoc",
     "cli",
     "ai",
@@ -455,12 +458,12 @@
       "explorer/context": [
         {
           "command": "eddieDoc.openReview",
-          "when": "resourceExtname == .adoc || resourceExtname == .asciidoc || resourceExtname == .pdf",
+          "when": "resourceExtname == .adoc || resourceExtname == .asciidoc || resourceExtname == .pdf || resourceExtname == .docx",
           "group": "eddieDoc@1"
         },
         {
           "command": "eddieDoc.extractAnnotations",
-          "when": "resourceExtname == .pdf",
+          "when": "resourceExtname == .pdf || resourceExtname == .docx",
           "group": "eddieDoc@2"
         }
       ],

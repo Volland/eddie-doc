@@ -5,6 +5,32 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-19
+
+### Added
+
+- **Comments from Word documents.** `eddie open`, `append`, `extract` and `map`, the
+  VS Code commands and the Obsidian plugin now accept a commented `.docx` wherever they
+  accept an annotated PDF. Both kinds of document map: the rendered chapter (via
+  DocBook/pandoc or an export) and the raw AsciiDoc source pasted into Word, whose
+  markup is recognised and stripped before matching. Replies are folded into their
+  comment. The `.docx` reader is pure TypeScript (ZIP + DEFLATE), so it works on
+  Obsidian mobile.
+- **Word tracked changes become edits.** Deletions, insertions and replacements in a
+  `.docx` map as strikeout, insert and replace marks, cut on whole words so they are
+  found in the source (a change inside a word, or to punctuation, replaces the word).
+  *Apply all confident edits* and `eddie apply` make them in the AsciiDoc source; a
+  whole inserted paragraph is left as a note to place by hand.
+- **`suggestedText`** in the sidecar (optional, additive): the exact new text a
+  reviewer's tool recorded. Every Host prefers it to a suggestion guessed from the
+  note. Inserts are now also found when their sentence wraps over several source
+  lines, and replace marks get a *Replace marked text…* quick fix.
+- The agent skills explain Word reviews: `eddie-review` covers Word comments, tracked
+  changes and inserted-paragraph notes; `eddie-pipeline` maps a `.docx` like a PDF.
+  Run `eddie skills` (or the editor command) again to update installed copies.
+
+## [1.4.6] - 2026-11-13
+
 ### Fixed
 
 - Community-directory review: removed the one `eslint-disable` directive comment (an
